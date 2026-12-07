@@ -11,7 +11,7 @@ RSpec.describe Tinker::Api::SubscriptionManager do
 
   before do
     allow(http).to receive(:post) do |url, headers:, body:|
-      calls << ['POST', url.split('/v1/').last, JSON.parse(body), headers['Authorization']]
+      calls << ['POST', url.split('/v1/').last, body && JSON.parse(body), headers['Authorization']]
       response
     end
     allow(http).to receive(:get) do |url, headers:|
@@ -134,5 +134,20 @@ RSpec.describe Tinker::Api::SubscriptionManager do
     error = Tinker::Exception::ApiException.new('legacy', 123)
     expect(error.code).to eq(123)
     expect(error.message).to eq('legacy')
+  end
+
+  it 'escapes subscription ids, sends return_url and optional checkout entitlements' do
+    manager.cancel('a/b')
+    manager.uncancel('a/b')
+    customer = Tinker::Model::Dto::SubscriptionCustomerDto.new(external_customer_id: 'c', name: 'n')
+    manager.create(Tinker::Model::Dto::CreateSubscriptionRequestDto.new(plan_id: 'p', gateway: 'paystack', customer: customer, return_url: 'https://e.com/r'))
+    checkout = { external_customer_id: 'c', email: 'e@x.com', name: 'n', currency: 'USD', unit_amount: 1, quantity: 1,
+                 interval: 'month', return_url: 'https://e.com', idempotency_key: 'k' }
+    manager.checkout(Tinker::Model::Dto::ManagedCheckout.new(**checkout, entitlements: ['pro']))
+    manager.checkout(Tinker::Model::Dto::ManagedCheckout.new(**checkout))
+    expect(calls.map { |c| c[1] }.first(2)).to eq(%w[merchant/subscriptions/a%2Fb/cancel merchant/subscriptions/a%2Fb/uncancel])
+    expect(calls[2][2]['return_url']).to eq('https://e.com/r')
+    expect(calls[3][2]['entitlements']).to eq(['pro'])
+    expect(calls[4][2]).not_to have_key('entitlements')
   end
 end

@@ -57,6 +57,30 @@ RSpec.describe 'TransactionManager Integration', type: :integration do
     end
   end
 
+  describe '#initiate idempotency key' do
+    let(:request) do
+      Tinker::Model::Dto::InitiatePaymentRequestDto.new(amount: 1.0, currency: 'KES', gateway: 'mpesa',
+                                                        merchant_reference: 'M', return_url: 'https://example.com/r')
+    end
+
+    before do
+      stub_auth_request
+      stub_request(:post, 'https://sandbox-api.tinkerpayments.com/v1/merchant/payment/initiate')
+        .to_return(status: 200, body: { success: true, data: { paymentReference: 'T', status: 'pending' } }.to_json)
+    end
+
+    it 'sends the key only when given' do
+      tinker.transactions.initiate(request, ' key-1 ')
+      tinker.transactions.initiate(request)
+      expect(a_request(:post, %r{payment/initiate}).with(headers: { 'Idempotency-Key' => 'key-1' })).to have_been_made.once
+      expect(a_request(:post, %r{payment/initiate}).with { |r| !r.headers.key?('Idempotency-Key') }).to have_been_made.once
+    end
+
+    it 'rejects a blank key' do
+      expect { tinker.transactions.initiate(request, ' ') }.to raise_error(Tinker::Exception::InvalidPayloadException)
+    end
+  end
+
   describe '#query' do
     it 'queries a payment' do
       stub_auth_request

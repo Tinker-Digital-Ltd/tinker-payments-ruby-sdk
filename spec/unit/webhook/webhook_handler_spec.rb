@@ -115,4 +115,31 @@ RSpec.describe Tinker::Webhook::WebhookHandler do
       expect(transaction).to be_nil
     end
   end
+
+  describe 'dispute and managed payment events' do
+    let(:handler) { described_class.new }
+
+    def event(type, source, data)
+      handler.handle({ 'id' => 'e', 'type' => type, 'source' => source, 'timestamp' => 't', 'data' => data })
+    end
+
+    it 'parses both dispute payload shapes' do
+      opened = event('dispute.opened', 'dispute', 'dispute_case_id' => 'd1', 'normalized_case_status' => 'open',
+                                                  'deadline_at' => nil, 'amount_minor' => 5000, 'currency' => 'KES')
+      expect(opened.dispute_event?).to be true
+      expect([opened.dispute_data.dispute_case_id, opened.dispute_data.amount_minor, opened.dispute_data.deadline_at])
+        .to eq(['d1', 5000, nil])
+      pending = event('dispute.accept_pending', 'dispute', 'dispute_case_id' => 'd1', 'submission_id' => 's1',
+                                                           'submission_status' => 'pending')
+      expect([pending.dispute_data.submission_id, pending.dispute_data.amount_minor]).to eq(['s1', nil])
+    end
+
+    it 'keeps refund and managed payment fields' do
+      refunded = event('payment.refunded', 'payment', 'id' => 'p', 'refunded_amount' => 40, 'refund' => { 'id' => 'r1' }).payment_data
+      expect([refunded.refunded_amount, refunded.refund['id']]).to eq([40.0, 'r1'])
+      managed = event('payment.updated', 'payment', 'payment_id' => 'p9', 'subscription_id' => 's1',
+                                                    'external_customer_id' => 'c1').payment_data
+      expect([managed.id, managed.subscription_id, managed.external_customer_id]).to eq(%w[p9 s1 c1])
+    end
+  end
 end

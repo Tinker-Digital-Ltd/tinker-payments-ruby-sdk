@@ -3,9 +3,10 @@
 module Tinker
   module Api
     class TransactionManager < BaseManager
-      def initiate(request)
+      def initiate(request, key = nil)
         payload = request.to_hash
-        response = request('POST', Config::Endpoints::PAYMENT_INITIATE_PATH, payload)
+        headers = key.nil? ? {} : operation_headers(key)
+        response = request('POST', Config::Endpoints::PAYMENT_INITIATE_PATH, payload, headers)
 
         Model::Transaction.new(response)
       end

@@ -42,6 +42,14 @@ module Tinker
         @data.is_a?(Model::Payout) ? @data : nil
       end
 
+      def dispute_event?
+        @source == 'dispute'
+      end
+
+      def dispute_data
+        @data.is_a?(Dto::DisputeEventDataDto) ? @data : nil
+      end
+
       def payment_event?
         @source == 'payment'
       end
@@ -83,8 +91,7 @@ module Tinker
       end
 
       def to_transaction
-        return nil unless payment_event?
-        return nil unless @data.is_a?(Dto::PaymentEventDataDto)
+        return nil unless payment_event? && @data.is_a?(Dto::PaymentEventDataDto)
 
         Model::Transaction.new(@data.to_hash)
       end
@@ -98,6 +105,7 @@ module Tinker
       }.freeze
       SOURCE_DTOS = {
         'customer' => Dto::CustomerEventDataDto,
+        'dispute' => Dto::DisputeEventDataDto,
         'onboarding' => Dto::OnboardingEventDataDto,
         'payment' => Dto::PaymentEventDataDto,
         'subscription' => Dto::SubscriptionEventDataDto,

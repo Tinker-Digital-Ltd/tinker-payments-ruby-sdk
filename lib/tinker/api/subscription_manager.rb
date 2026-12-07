@@ -59,11 +59,11 @@ module Tinker
       end
 
       def cancel(subscription_id)
-        request('POST', "#{Config::Endpoints::SUBSCRIPTION_BASE_PATH}/#{subscription_id}/cancel", nil)
+        request('POST', "#{Config::Endpoints::SUBSCRIPTION_BASE_PATH}/#{escape_path(subscription_id)}/cancel", nil)
       end
 
       def uncancel(subscription_id)
-        request('POST', "#{Config::Endpoints::SUBSCRIPTION_BASE_PATH}/#{subscription_id}/uncancel", nil)
+        request('POST', "#{Config::Endpoints::SUBSCRIPTION_BASE_PATH}/#{escape_path(subscription_id)}/uncancel", nil)
       end
 
       def checkout(request)

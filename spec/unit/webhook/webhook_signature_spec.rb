@@ -14,4 +14,12 @@ RSpec.describe Tinker::Webhook::WebhookHandler do
     expect(handler.verify_signature(signed.sub('15', '150'), 'test-secret')).to be false
     expect(handler.verify_signature(signed.sub(signature, 'sha256=1'), 'test-secret')).to be false
   end
+
+  it 'encodes floats like the backend' do
+    data = '{"a":2e-7,"big":1e+21,"i":10,"mid":0.00001,"n":100.5,"z":0}'
+    unsigned = %({"id":"e","type":"payment.updated","source":"payment","timestamp":"t","data":#{data},"meta":{}})
+    signature = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'test-secret', unsigned)}"
+    signed = unsigned[0...-1] + ",\"security\":{\"signature\":\"#{signature}\"}}"
+    expect(described_class.new.verify_signature(signed, 'test-secret')).to be true
+  end
 end
