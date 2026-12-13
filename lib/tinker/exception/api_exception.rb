@@ -13,6 +13,11 @@ module Tinker
 
       attr_reader :code, :http_status, :error_code, :provider_code, :request_id, :retry_after, :outcome, :details
 
+      def error_details
+        error = @details.is_a?(Hash) ? @details['error'] : nil
+        error.is_a?(Hash) && error['details'].is_a?(Hash) ? error['details'] : {}
+      end
+
       private
 
       def extract_metadata(details, headers)

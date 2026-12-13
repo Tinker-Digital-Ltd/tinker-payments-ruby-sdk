@@ -119,7 +119,7 @@ RSpec.describe 'Merchant lifecycle operations' do
     payload = { success: false, error: { code: 'CHECKOUT_CANCELLATION_UNSUPPORTED', message: 'Unsupported', details: details } }
     expect(http).to receive(:post).once.and_return(Tinker::Http::HttpClient::Response.new(422, payload.to_json, {}))
     expect { transactions.cancel_checkout('payment', Tinker::Model::Dto::CancellationRequest.new(reason: 'Changed mind'), 'key') }
-      .to raise_error(Tinker::Exception::ApiException) { |error| expect(error.details.dig('error', 'details')).to eq(details) }
+      .to raise_error(Tinker::Exception::ApiException) { |error| expect([error.details.dig('error', 'details'), error.error_details]).to eq([details, details]) }
   end
 
   it 'rejects blank and oversized UTF-8 keys before making HTTP calls' do
@@ -138,6 +138,7 @@ RSpec.describe 'Merchant lifecycle operations' do
           expect(error.http_status).to eq(fixture['status'])
           expect(error.error_code).to eq(fixture['response']['error']['code'])
           expect(error.details).to eq(fixture['response'])
+          expect(error.error_details).to eq(fixture['response']['error']['details'] || {})
         end
     end
   end

@@ -6,6 +6,8 @@ module Tinker
       attr_reader :status, :initiation_data, :query_data, :callback_data
 
       def initialize(data)
+        @data = data
+
         if (data['paymentReference'] || data['payment_reference']) && !data['id']
           @initiation_data = Dto::InitiationDataDto.new(data)
           @query_data = nil
@@ -22,6 +24,14 @@ module Tinker
           @callback_data = nil
           @status = Enum::PaymentStatus.parse(data['status'])
         end
+      end
+
+      def operation_id
+        @data['operation_id']
+      end
+
+      def execution_status
+        @data['execution_status']
       end
 
       def successful?

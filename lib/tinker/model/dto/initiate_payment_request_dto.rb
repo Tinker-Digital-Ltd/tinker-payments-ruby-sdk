@@ -50,9 +50,9 @@ module Tinker
             transactionDesc: @transaction_desc,
             metadata: @metadata,
             paymentMethod: @payment_method,
-            productId: @product_id,
-            externalCustomerId: @external_customer_id,
-            presentedOfferingId: @presented_offering_id
+            product_id: @product_id,
+            external_customer_id: @external_customer_id,
+            presented_offering_id: @presented_offering_id
           }.compact
         end
       end

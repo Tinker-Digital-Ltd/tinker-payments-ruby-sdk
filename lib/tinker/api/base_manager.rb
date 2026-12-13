@@ -37,11 +37,12 @@ module Tinker
         raise api_error(response, result) if response.status_code >= 400
 
         unwrap_response(response, result)
-      rescue Exception::ApiException => e
+      rescue Exception::ApiException, Exception::AuthenticationException, Exception::InvalidPayloadException => e
         raise e
       rescue StandardError => e
         raise Exception::NetworkException.new("Failed to communicate with Tinker API: #{e.message}",
-                                              Exception::ExceptionCode::NETWORK_ERROR, e)
+                                              Exception::ExceptionCode::NETWORK_ERROR, e,
+                                              http_status: (e.http_status if e.is_a?(Exception::NetworkException)))
       end
 
       def operation_headers(key)

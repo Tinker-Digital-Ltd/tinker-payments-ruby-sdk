@@ -126,7 +126,7 @@ RSpec.describe 'customer access managers' do
       amount: 1, currency: 'KES', gateway: 'mpesa', merchant_reference: 'r', return_url: 'https://x.test',
       product_id: 'p1', external_customer_id: 'u1', presented_offering_id: 'default'
     )
-    expect(dto.to_hash).to include(productId: 'p1', externalCustomerId: 'u1', presentedOfferingId: 'default')
+    expect(dto.to_hash).to include(product_id: 'p1', external_customer_id: 'u1', presented_offering_id: 'default')
   end
 
   it 'parses access webhook events' do

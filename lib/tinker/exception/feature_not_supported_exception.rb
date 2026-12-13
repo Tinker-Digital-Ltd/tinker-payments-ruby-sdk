@@ -16,13 +16,6 @@ module Tinker
       def alternatives
         Array(error_details['alternatives'])
       end
-
-      private
-
-      def error_details
-        error = @details.is_a?(Hash) ? @details['error'] : nil
-        error.is_a?(Hash) && error['details'].is_a?(Hash) ? error['details'] : {}
-      end
     end
   end
 end

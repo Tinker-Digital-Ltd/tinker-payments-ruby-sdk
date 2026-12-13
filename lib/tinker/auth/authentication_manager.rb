@@ -41,12 +41,9 @@ module Tinker
         body = "credentials=#{URI.encode_www_form_component(credentials)}"
 
         response = @http_client.post(@config.auth_url, headers: headers, body: body)
-        result = response.json
+        result = decode_response(response)
         auth_data = extract_auth_data(result)
-
-        if response.status_code >= 400
-          raise Exception::AuthenticationException.new(extract_error_message(result), Exception::ExceptionCode::AUTHENTICATION_ERROR)
-        end
+        raise authentication_error(response, result) if failed?(response, result)
 
         unless auth_data['token']
           raise Exception::NetworkException.new('Invalid authentication response: token missing', Exception::ExceptionCode::AUTHENTICATION_ERROR)
@@ -57,20 +54,36 @@ module Tinker
         @expires_at = Time.now.to_i + expires_in
 
         @token
-      rescue Exception::AuthenticationException, Exception::NetworkException => e
+      rescue Exception::AuthenticationException, Exception::NetworkException, Exception::InvalidPayloadException => e
         raise e
       rescue StandardError => e
         raise Exception::NetworkException.new("Failed to authenticate: #{e.message}",
                                               Exception::ExceptionCode::AUTHENTICATION_ERROR, e)
       end
 
+      def decode_response(response)
+        response.json
+      rescue Exception::InvalidPayloadException => e
+        raise if response.status_code < 400
+
+        raise Exception::NetworkException.new("Failed to authenticate: #{e.message}",
+                                              Exception::ExceptionCode::AUTHENTICATION_ERROR, e,
+                                              http_status: response.status_code)
+      end
+
+      def failed?(response, result)
+        response.status_code >= 400 || (result.is_a?(Hash) && result['success'] == false)
+      end
+
+      def authentication_error(response, result)
+        error = result.is_a?(Hash) && result['error'].is_a?(Hash) ? result['error'] : {}
+        Exception::AuthenticationException.new(extract_error_message(result), Exception::ExceptionCode::AUTHENTICATION_ERROR,
+                                               http_status: response.status_code, error_code: error['code'])
+      end
+
       def extract_auth_data(result)
         if result.is_a?(Hash) && result.key?('success')
           @last_meta = Model::ApiMeta.new(result['meta'] || {})
-          if result['success'] == false
-            raise Exception::AuthenticationException.new(extract_error_message(result), Exception::ExceptionCode::AUTHENTICATION_ERROR)
-          end
-
           return result['data'].is_a?(Hash) ? result['data'] : {}
         end
 

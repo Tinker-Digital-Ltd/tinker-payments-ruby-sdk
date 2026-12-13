@@ -39,6 +39,7 @@ module Tinker
         http.use_ssl = uri.scheme == 'https'
         http.read_timeout = @timeout
         http.open_timeout = @timeout
+        http.write_timeout = @timeout
 
         path = uri.path
         path += "?#{uri.query}" if uri.query
@@ -62,6 +63,8 @@ module Tinker
         end
 
         def json
+          return {} if @body.to_s.strip.empty?
+
           JSON.parse(@body)
         rescue JSON::ParserError => e
           raise Exception::InvalidPayloadException.new("Invalid JSON response: #{e.message}", Exception::ExceptionCode::INVALID_PAYLOAD)

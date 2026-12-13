@@ -324,7 +324,7 @@ After verification, acknowledge `setup.webhook_test` (`source: onboarding`) with
 
 ## Errors and response metadata
 
-API errors retain `http_status`, `error_code`, `provider_code`, `request_id`, `retry_after`, `outcome` and the full envelope in `details`. Request IDs prefer the response body over `X-Request-ID`; `Retry-After` remains its original string. Non-JSON HTTP failures retain status/headers and an uncertain outcome. Only an explicit `not_applied` outcome confirms no mutation. Use `manager.last_meta` or `tinker.last_auth_meta` for response metadata.
+API errors retain `http_status`, `error_code`, `provider_code`, `request_id`, `retry_after`, `outcome` and `error_details` (the API's `error.details`). `details` (deprecated) is the full error envelope. Token failures carry `http_status` and `error_code`; a non-JSON success response raises `InvalidPayloadException`. Request IDs prefer the response body over `X-Request-ID`; `Retry-After` remains its original string. Non-JSON HTTP failures retain status/headers and an uncertain outcome. Only an explicit `not_applied` outcome confirms no mutation. Use `manager.last_meta` or `tinker.last_auth_meta` for response metadata.
 
 An unsupported feature raises `Tinker::Exception::FeatureNotSupportedException` (an `ApiException`) with `gateway`, `feature` and `alternatives`; it replaces the former `CHECKOUT_CANCELLATION_UNSUPPORTED` code.
 
