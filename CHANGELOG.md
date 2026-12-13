@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-Requires the next backend release.
+## 0.7.0 - 2026-12-13
 
 - Dispute `amount_exponent`.
 - `gateway:` is optional on initiate; `operation_id` and `execution_status` while an initiation is processing.
