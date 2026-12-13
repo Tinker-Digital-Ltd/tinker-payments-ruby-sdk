@@ -29,6 +29,23 @@ RSpec.describe 'server SDK parity' do
     expect([result.operation_id, result.execution_status]).to eq([nil, nil])
   end
 
+  it 'sends the optional list filters' do
+    reply(200, '{"success":true,"data":[]}')
+    client.subscriptions.list
+    client.subscriptions.list(limit: 5, status: 'past_due')
+    client.products.list
+    client.products.list(limit: 500, type: 'one_time')
+    %w[subscriptions subscriptions?limit=5&status=past_due products products?limit=500&type=one_time].each do |path|
+      expect(a_request(:get, "https://api.test/v1/merchant/#{path}")).to have_been_made
+    end
+  end
+
+  it 'grants until revoked when no duration or end time is given' do
+    reply(201, '{"success":true,"data":{}}')
+    client.customers.grant_promotional_entitlement('c1', 'pro')
+    expect(a_request(:post, %r{/promotional}).with(body: '{"lifetime":true}')).to have_been_made
+  end
+
   it 'raises an invalid payload for a non-JSON success response' do
     reply(200, '<html>')
     expect { client.products.list }.to raise_error(Tinker::Exception::InvalidPayloadException)

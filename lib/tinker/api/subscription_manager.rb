@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require 'cgi'
+require 'uri'
 
 module Tinker
   module Api
@@ -34,14 +34,11 @@ module Tinker
         request('POST', Config::Endpoints::SUBSCRIPTION_BASE_PATH, payload)
       end
 
-      def list(plan_id: nil, external_customer_id: nil)
+      def list(plan_id: nil, external_customer_id: nil, limit: nil, status: nil)
+        params = { plan_id: plan_id, external_customer_id: external_customer_id, limit: limit, status: status }
+        query = URI.encode_www_form(params.reject { |_, value| value.to_s.strip.empty? })
         endpoint = Config::Endpoints::SUBSCRIPTION_BASE_PATH
-        params = []
-        params << "plan_id=#{CGI.escape(plan_id)}" if plan_id && !plan_id.strip.empty?
-        if external_customer_id && !external_customer_id.strip.empty?
-          params << "external_customer_id=#{CGI.escape(external_customer_id)}"
-        end
-        endpoint += "?#{params.join('&')}" unless params.empty?
+        endpoint += "?#{query}" unless query.empty?
 
         wrapped = request('GET', endpoint, nil)
         wrapped['value'].is_a?(Array) ? wrapped['value'] : []

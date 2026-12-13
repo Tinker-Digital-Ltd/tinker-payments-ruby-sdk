@@ -139,7 +139,7 @@ subscription = subscriptions.create(
     customer: Tinker::Model::Dto::SubscriptionCustomerDto.new(external_customer_id: 'cust_123', name: 'Jane Doe', email: 'customer@example.com')
   )
 )
-subscriptions.list(plan_id: 'plan_123', external_customer_id: 'cust_123') # both optional
+subscriptions.list(plan_id: 'plan_123', external_customer_id: 'cust_123', limit: 100, status: 'active') # all optional
 subscriptions.update_plan(plan['id'], Tinker::Model::Dto::CreateSubscriptionPlanRequestDto.new(name: 'Pro', amount: 10, currency: 'EUR', intervals: ['monthly']))
 subscriptions.delete_plan(plan['id'])
 subscriptions.list_invoices(subscription_id: 'sub_123', page: 1, page_size: 25) # all arguments optional
@@ -255,7 +255,7 @@ Catalogue and reporting:
 ```ruby
 pro = client.entitlements.create({ identifier: 'pro', display_name: 'Pro' })
 client.entitlements.attach_products(pro['id'], [product_id]) # also detach_products, list, get, update, delete
-client.products.create({ name: 'Credit pack', price: 5, currency: 'USD', access_period: 'P30D' }) # list, get, update
+client.products.create({ name: 'Credit pack', price: 5, currency: 'USD', access_period: 'P30D' }) # list (optional limit:, type:), get, update
 client.offerings.create({ identifier: 'default', is_current: true, packages: [{ identifier: 'monthly', product_id: product_id }] }) # list, get, update, delete
 client.experiments.create({ name: 'Price test', control_offering_id: a, treatment_offering_id: b }) # list, get, stop; control_offering_id and treatment_offering_id are null once an offering is deleted, so read control_offering_identifier and treatment_offering_identifier; result variants carry revenue_by_currency (currency, revenue, purchases)
 client.integrations.put('slack', { secret: webhook_url, enabled: true }) # list, delete, test (kind: slack, segment, mixpanel)

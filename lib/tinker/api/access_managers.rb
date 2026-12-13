@@ -32,6 +32,7 @@ module Tinker
 
       def grant_promotional_entitlement(id, identifier, duration: nil, end_time: nil)
         body = { duration: duration, end_time: end_time }.compact
+        body = { lifetime: true } if body.empty?
         request('POST', "#{customer_path(id)}/entitlements/#{escape(identifier)}/promotional", body)
       end
 
@@ -101,8 +102,9 @@ module Tinker
     class ProductManager < AccessManager
       PATH = Config::Endpoints::PRODUCTS_PATH
 
-      def list
-        list_of(PATH)
+      def list(limit: nil, type: nil)
+        query = URI.encode_www_form({ limit: limit, type: type }.compact)
+        list_of(query.empty? ? PATH : "#{PATH}?#{query}")
       end
 
       def create(body)
