@@ -33,7 +33,7 @@ result = tinker.transactions.query(Tinker::Model::Dto::QueryPaymentRequestDto.ne
 ))
 ```
 
-Any registered provider id works as `gateway:`, so new providers need no SDK release; `Tinker::Enum::Gateway` only lists common ones (`PESAPAL` included). List providers and their features with `tinker.transactions.capabilities(currency: 'KES', country: 'KE')` (both optional). Payment statuses are strings: `completed` becomes `success`, and unknown future statuses are kept as sent (`reversed` is `PaymentStatus::REVERSED`).
+Any registered provider id works as `gateway:`, so new providers need no SDK release (omit `gateway:` on initiate to let routing pick); `Tinker::Enum::Gateway` only lists common ones (`PESAPAL` included). List providers and their features with `tinker.transactions.capabilities(currency: 'KES', country: 'KE')` (both optional). Payment statuses are strings: `completed` becomes `success`, and unknown future statuses are kept as sent (`reversed` is `PaymentStatus::REVERSED`).
 
 Payments use currency units. Mpesa requires `customer_phone`; `return_url` is the browser destination, while webhooks are configured separately in the dashboard. Hosted providers may return `payment.initiation_data&.authorization_url` for a redirect.
 
@@ -278,6 +278,7 @@ out of the requested amount: requesting 100 with a fee of 2 reserves 100 and pay
 ```ruby
 refund = tinker.transactions.refund(payment_id,
   Tinker::Model::Dto::RefundRequest.new(reason: 'requested_by_customer', amount: 25), 'refund-order-42')
+decimals = tinker.transactions.refunds(payment_id)['refund_capability']['amount_decimals'] # decimals a refund amount may have
 destination = tinker.payouts.methods.find { |method| method['is_verified'] && method['status'] == 'active' }
 raise 'Configure an active, verified payout method' unless destination
 method_id = destination['id']
@@ -319,7 +320,7 @@ transaction = event.to_transaction # nil for setup/lifecycle events
 
 Verify the signature before consuming fields or converting the event to a transaction; reuse the parsed event rather than reading the request body twice. Deduplicate by event ID. The SDK verifies HMAC-SHA256 over the envelope excluding `security`, using the server's field order, map ordering and escaping.
 
-After verification, acknowledge `setup.webhook_test` (`source: onboarding`) with HTTP 200, 202 or 204; it needs no payment lookup or fulfillment. The signed lifecycle events `refund.updated.v1`, `withdrawal.updated.v1` and `checkout.cancellation.updated.v1` carry `data.resource` with `source: payment`. Their typed resources never convert into payment transactions. Poll request IDs if delivery is delayed.
+After verification, acknowledge `setup.webhook_test` (`source: onboarding`) with HTTP 200, 202 or 204; it needs no payment lookup or fulfillment. The signed lifecycle events `refund.updated.v1`, `withdrawal.updated.v1` and `checkout.cancellation.updated.v1` carry `data.resource` with `source: payment`. Their typed resources never convert into payment transactions. Poll request IDs if delivery is delayed. `dispute.*` events parse to `dispute_data`; the amount is `amount_minor / 10**amount_exponent`.
 
 ## Errors and response metadata
 

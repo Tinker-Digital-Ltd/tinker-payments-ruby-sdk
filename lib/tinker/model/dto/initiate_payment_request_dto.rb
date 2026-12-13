@@ -8,7 +8,7 @@ module Tinker
                     :customer_phone, :customer_email, :transaction_desc, :metadata, :payment_method,
                     :customer_name, :country, :product_id, :external_customer_id, :presented_offering_id
 
-        def initialize(amount:, currency:, gateway:, merchant_reference:, return_url:,
+        def initialize(amount:, currency:, merchant_reference:, return_url:, gateway: nil,
                        customer_phone: nil, customer_email: nil, transaction_desc: nil, metadata: nil,
                        payment_method: nil, customer_name: nil, country: nil,
                        product_id: nil, external_customer_id: nil, presented_offering_id: nil)
@@ -30,12 +30,9 @@ module Tinker
         end
 
         def to_hash
-          gateway_value = @gateway.is_a?(String) ? @gateway : @gateway.to_s
-
           {
             amount: @amount,
             currency: @currency,
-            gateway: gateway_value,
             merchantReference: @merchant_reference,
             returnUrl: @return_url
           }.merge(optional_fields)
@@ -45,6 +42,7 @@ module Tinker
 
         def optional_fields
           {
+            gateway: @gateway&.to_s,
             customerPhone: @customer_phone,
             customerEmail: @customer_email,
             customerName: @customer_name,

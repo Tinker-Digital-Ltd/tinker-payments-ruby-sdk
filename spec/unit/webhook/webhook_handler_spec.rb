@@ -125,10 +125,12 @@ RSpec.describe Tinker::Webhook::WebhookHandler do
 
     it 'parses both dispute payload shapes' do
       opened = event('dispute.opened', 'dispute', 'dispute_case_id' => 'd1', 'normalized_case_status' => 'open',
-                                                  'deadline_at' => nil, 'amount_minor' => 5000, 'currency' => 'KES')
+                                                  'deadline_at' => nil, 'amount_minor' => 5000, 'amount_exponent' => 2,
+                                                  'currency' => 'KES')
       expect(opened.dispute_event?).to be true
       expect([opened.dispute_data.dispute_case_id, opened.dispute_data.amount_minor, opened.dispute_data.deadline_at])
         .to eq(['d1', 5000, nil])
+      expect(opened.dispute_data.amount_exponent).to eq(2)
       pending = event('dispute.accept_pending', 'dispute', 'dispute_case_id' => 'd1', 'submission_id' => 's1',
                                                            'submission_status' => 'pending')
       expect([pending.dispute_data.submission_id, pending.dispute_data.amount_minor]).to eq(['s1', nil])
